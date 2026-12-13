@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Was bleibt – Web-App</title>
+<meta name="description" content="Was bleibt im Browser: Auszahlung und Fixkosten eintragen und sofort sehen, was im Monat frei verfügbar ist. Alle Daten bleiben in deinem Browser.">
+<meta name="theme-color" content="#0b6b4d">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Was bleibt">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+<script>
+  // Dunkel/Hell vor dem ersten Zeichnen setzen, damit nichts aufblitzt
+  try { var t = localStorage.getItem("wasbleibt.darstellung"); if (t === "hell" || t === "dunkel") document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<div class="hintergrund" aria-hidden="true"><i class="fleck a"></i><i class="fleck b"></i><i class="fleck c"></i></div>
+
+<div class="huelle">
+  <main id="inhalt" tabindex="-1" aria-live="polite"></main>
+  <nav id="leiste" aria-label="Bereiche"></nav>
+</div>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p style="padding:24px">Die Web-App braucht JavaScript. Es wird nichts an einen Server gesendet.</p></noscript>
+<script src="kern.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
