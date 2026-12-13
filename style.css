@@ -96,3 +96,78 @@ section .unter{max-width:36em;margin:0 auto 2em;text-align:center;color:var(--mu
   section{padding:48px 0}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* ===== Bewegung und Tiefe (Startseite) ===== */
+.fortschritt{position:fixed;top:0;left:0;height:3px;width:100%;z-index:30;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--g1),#b6f3d2)}
+.hero{position:relative;isolation:isolate;background:radial-gradient(120% 90% at 20% 0%,#2fbf6a 0%,#139a62 40%,#0a5a42 100%)}
+.hero .wrap{position:relative;z-index:1}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;z-index:0;pointer-events:none}
+.blob.b1{width:420px;height:420px;background:#7dffb8;left:-120px;top:-100px;animation:drift1 16s ease-in-out infinite alternate}
+.blob.b2{width:360px;height:360px;background:#0f7a5a;right:-80px;top:30%;animation:drift2 19s ease-in-out infinite alternate}
+.blob.b3{width:300px;height:300px;background:#c9ffe0;left:38%;bottom:-140px;opacity:.35;animation:drift3 22s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(90px,70px) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-80px,-60px) scale(.9)}}
+@keyframes drift3{to{transform:translate(-110px,-40px) scale(1.2)}}
+.hero h1 .zeile{display:inline-block;opacity:0;transform:translateY(26px);animation:hoch .8s cubic-bezier(.2,.7,.2,1) forwards}
+.hero h1 .zeile:nth-child(2){animation-delay:.15s}
+.hero p.lead,.hero .pille,.hero .vorteile,.hero .klein{opacity:0;transform:translateY(18px);animation:hoch .8s cubic-bezier(.2,.7,.2,1) forwards}
+.hero p.lead{animation-delay:.35s}.hero .pille{animation-delay:.5s}.hero .vorteile{animation-delay:.62s}.hero .klein{animation-delay:.72s}
+@keyframes hoch{to{opacity:1;transform:none}}
+.verlauf{background:linear-gradient(90deg,#fff 0%,#d9ffe9 45%,#8cf3bd 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;background-size:200% 100%;animation:glanz 6s ease-in-out 1.2s infinite alternate}
+@keyframes glanz{to{background-position:100% 0}}
+.vorteile{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:6px;font-size:15px;color:rgba(255,255,255,.9)}
+.vorteile li::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
+
+.buehne{position:relative;justify-self:center;align-self:end;opacity:0;transform:translateY(40px);animation:hoch 1s cubic-bezier(.2,.7,.2,1) .3s forwards}
+.buehne .tel{margin:0 0 -6px}
+.schwebe{position:absolute;z-index:2;display:grid;gap:1px;padding:10px 14px;border-radius:14px;background:rgba(10,20,16,.78);color:#fff;border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 14px 34px rgba(0,0,0,.3);font-size:13px;line-height:1.35;white-space:nowrap;animation:wippe 5s ease-in-out infinite alternate}
+.schwebe b{font-weight:600;color:#9bf0c4;font-size:12px;letter-spacing:.02em}
+.schwebe span{font-weight:600;font-size:15px}
+.schwebe em{font-style:normal}
+.schwebe.f1{left:-84px;top:7%}
+.schwebe.f2{right:-64px;top:46%;animation-delay:-1.6s;animation-duration:6s}
+.schwebe.f3{left:-48px;bottom:18%;animation-delay:-3s;animation-duration:5.5s}
+@keyframes wippe{to{transform:translateY(-10px)}}
+
+.band{overflow:hidden;background:var(--card);border-bottom:1px solid var(--line);padding:16px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.band-spur{display:flex;gap:38px;width:max-content;animation:lauf 38s linear infinite}
+.band span{color:var(--mute);font-weight:600;font-size:15px;white-space:nowrap}
+.band span::after{content:"•";margin-left:38px;color:var(--accent)}
+@keyframes lauf{to{transform:translateX(-50%)}}
+
+/* Einblenden beim Scrollen (nur mit JavaScript) */
+.js .ein{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.js .ein.da{opacity:1;transform:none}
+.js .raster .ein:nth-child(2){transition-delay:.08s}.js .raster .ein:nth-child(3){transition-delay:.16s}.js .raster .ein:nth-child(4){transition-delay:.24s}
+.merk{transition:box-shadow .25s,translate .25s}
+.merk:hover{translate:0 -4px}
+
+/* Reiter-Vorschau */
+.reiter{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 30px}
+.reiter button{font:inherit;font-size:15px;font-weight:600;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer;transition:all .2s}
+.reiter button:hover{color:var(--accent)}
+.reiter button[aria-selected="true"]{color:var(--accent-ink);background:linear-gradient(150deg,var(--g1),var(--g2));border-color:transparent;box-shadow:0 6px 18px rgba(11,122,82,.35)}
+.reiter button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.vor-buehne{display:grid;grid-template-columns:auto 1fr;gap:48px;align-items:center;justify-content:center;max-width:760px;margin:0 auto;padding:36px 28px;border-radius:28px;background:radial-gradient(90% 100% at 20% 0%,var(--tint),transparent 70%),var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.vor-tel{position:relative;width:min(270px,64vw);aspect-ratio:760/1651;padding:9px}
+.vor-tel .vi{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);object-fit:cover;opacity:0;transform:scale(.98);transition:opacity .45s,transform .45s}
+.vor-tel .vi.on{opacity:1;transform:none}
+.vor-text h3{margin:0 0 .4em;font-size:24px;line-height:1.2;letter-spacing:-.01em}
+.vor-text p{margin:0;color:var(--mute)}
+.vor-text{transition:opacity .25s}
+.vor-text.wechsel{opacity:0}
+
+@media (max-width:900px){.schwebe.f1{left:-30px}.schwebe.f2{right:-30px}.schwebe.f3{left:-20px}}
+@media (max-width:760px){
+  .vor-buehne{grid-template-columns:1fr;justify-items:center;text-align:center;gap:24px;padding:28px 18px}
+  .schwebe{font-size:12px;padding:8px 11px}.schwebe span{font-size:13px}
+  .schwebe.f1{left:-6px;top:12%}.schwebe.f2{right:-6px;top:44%}.schwebe.f3{display:none}
+  .blob{filter:blur(50px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .blob,.verlauf,.schwebe,.band-spur{animation:none}
+  .hero h1 .zeile,.hero p.lead,.hero .pille,.hero .vorteile,.hero .klein,.buehne{animation:none;opacity:1;transform:none}
+  .js .ein{opacity:1;transform:none;transition:none}
+  .vor-tel .vi{transition:none}
+  .fortschritt{display:none}
+}

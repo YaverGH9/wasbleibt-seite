@@ -13,8 +13,10 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body class="start">
+<div class="fortschritt" aria-hidden="true"></div>
 <header>
   <a class="logo" href="index.html">Was bleibt</a>
   <nav><a href="support.html">Support</a><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a></nav>
@@ -22,43 +24,59 @@
 <main>
 
 <div class="hero">
+  <div class="blob b1" aria-hidden="true"></div><div class="blob b2" aria-hidden="true"></div><div class="blob b3" aria-hidden="true"></div>
   <div class="wrap">
     <div>
-      <h1>Was bleibt am Monatsende?</h1>
+      <h1><span class="zeile">Was bleibt</span> <span class="zeile">am <span class="verlauf">Monatsende?</span></span></h1>
       <p class="lead">Eine Zahl, die zählt: Lohnzettel scannen, Fixkosten eintragen und sofort sehen, wie viel vom Netto wirklich frei verfügbar ist.</p>
       <span class="pille">Bald für das iPhone</span>
+      <ul class="vorteile">
+        <li>Alles bleibt auf deinem Gerät</li>
+        <li>Kein Konto, keine Bankverbindung</li>
+        <li>Keine Werbung, kein Tracking</li>
+      </ul>
       <span class="klein">Rechenhilfe, keine Finanzberatung.</span>
     </div>
-    <div class="tel">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="img/5-uebersicht-dunkel.jpg">
-        <img src="img/1-uebersicht-hell.jpg" alt="Die Übersicht der App Was bleibt: 1.380 € frei im Monat, darunter die Kategorien Wohnen, Sparen und Mobilität" width="760" height="1651">
-      </picture>
+    <div class="buehne">
+      <div class="tel">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="img/5-uebersicht-dunkel.jpg">
+          <img src="img/1-uebersicht-hell.jpg" alt="Die Übersicht der App Was bleibt: 1.380 € frei im Monat, darunter die Kategorien Wohnen, Sparen und Mobilität" width="760" height="1651">
+        </picture>
+      </div>
+      <div class="schwebe f1"><b>Frei im Monat</b><span><em data-zaehl="1380">1.380</em> €</span></div>
+      <div class="schwebe f2"><b>Fällig in 3 Tagen</b><span>Haftpflicht, 96 €</span></div>
+      <div class="schwebe f3"><b>Alles lokal</b><span>Nichts verlässt dein iPhone</span></div>
     </div>
   </div>
 </div>
+
+<div class="band" aria-hidden="true"><div class="band-spur">
+  <span>Miete</span><span>Strom</span><span>Internet</span><span>Versicherungen</span><span>Auto</span><span>Abos</span><span>Sparrate</span><span>Steuern</span><span>Handy</span><span>Kita</span>
+  <span>Miete</span><span>Strom</span><span>Internet</span><span>Versicherungen</span><span>Auto</span><span>Abos</span><span>Sparrate</span><span>Steuern</span><span>Handy</span><span>Kita</span>
+</div></div>
 
 <section>
   <div class="wrap">
     <h2>Eine Zahl statt Tabellen</h2>
     <p class="unter">„Was bleibt“ zeigt dir, wie viel nach Miete, Versicherungen, Auto und allen anderen festen Kosten übrig ist – jeden Monat, ohne Rechnerei.</p>
     <div class="raster">
-      <div class="merk">
+      <div class="merk ein">
         <div class="sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg></div>
         <h3>Einstieg über den Lohnzettel</h3>
         <p>Foto oder PDF genügt. Die Texterkennung läuft komplett auf deinem iPhone.</p>
       </div>
-      <div class="merk">
+      <div class="merk ein">
         <div class="sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
         <h3>Jeder Wert prüfbar</h3>
         <p>Die App rät nicht heimlich. Unsichere Werte sind markiert, du bestätigst oder korrigierst sie.</p>
       </div>
-      <div class="merk">
+      <div class="merk ein">
         <div class="sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>
         <h3>Jahreskosten fair verteilt</h3>
         <p>Versicherungen und Steuern werden auf den Monat umgerechnet. Der Reiter „Fällig“ zeigt, wann Geld gebraucht wird.</p>
       </div>
-      <div class="merk">
+      <div class="merk ein">
         <div class="sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
         <h3>Klare Kategorien</h3>
         <p>Wohnen, Mobilität, Versicherungen, Sparen: ein Tipp zeigt die einzelnen Posten dahinter.</p>
@@ -71,7 +89,7 @@
   <div class="wrap">
     <h2>So einfach geht es</h2>
     <p class="unter">In drei Schritten zu deiner Zahl.</p>
-    <ol class="schritte">
+    <ol class="schritte ein">
       <li><h3>Einkommen eintragen</h3><p>Lohnzettel scannen oder laden – oder den Betrag einfach eintippen.</p></li>
       <li><h3>Fixkosten anlegen</h3><p>Miete, Versicherungen, Abos, Sparrate. Vorlagen helfen beim Start.</p></li>
       <li><h3>Zahl ansehen</h3><p>Du siehst sofort, was frei verfügbar bleibt und wohin dein Geld geht.</p></li>
@@ -79,14 +97,30 @@
   </div>
 </section>
 
-<section style="padding-top:0">
-  <h2>Ein Blick in die App</h2>
-  <p class="unter">Hell und Dunkel, große Schrift und VoiceOver werden unterstützt.</p>
-  <div class="galerie">
-    <figure><div class="tel"><img src="img/2-uebersicht-aufgeklappt.jpg" alt="Übersicht mit aufgeklappten Kategorien Wohnen und Mobilität" width="760" height="1651" loading="lazy"></div><figcaption>Kategorien aufklappen</figcaption></figure>
-    <figure><div class="tel"><img src="img/3-fixkosten.jpg" alt="Liste der Fixkosten nach Kategorien" width="760" height="1651" loading="lazy"></div><figcaption>Fixkosten im Griff</figcaption></figure>
-    <figure><div class="tel"><img src="img/4-faellig.jpg" alt="Der Reiter Fällig zeigt, was du monatlich für Jahreszahlungen zurücklegen solltest" width="760" height="1651" loading="lazy"></div><figcaption>Was bald fällig wird</figcaption></figure>
-    <figure><div class="tel"><img src="img/5-uebersicht-dunkel.jpg" alt="Die Übersicht im Dunkelmodus" width="760" height="1651" loading="lazy"></div><figcaption>Auch im Dunkelmodus</figcaption></figure>
+<section class="vorschau" style="padding-top:0">
+  <div class="wrap">
+    <h2>Probier es aus</h2>
+    <p class="unter">Tippe auf einen Reiter und sieh, wie sich die App anfühlt. Hell und Dunkel, große Schrift und VoiceOver werden unterstützt.</p>
+    <div class="reiter" role="tablist" aria-label="Ansichten der App">
+      <button role="tab" aria-selected="true" data-i="0">Übersicht</button>
+      <button role="tab" aria-selected="false" data-i="1">Aufgeklappt</button>
+      <button role="tab" aria-selected="false" data-i="2">Fixkosten</button>
+      <button role="tab" aria-selected="false" data-i="3">Fällig</button>
+      <button role="tab" aria-selected="false" data-i="4">Dunkel</button>
+    </div>
+    <div class="vor-buehne">
+      <div class="tel vor-tel">
+        <img class="vi on" src="img/1-uebersicht-hell.jpg" alt="Übersicht: 1.380 € frei im Monat" width="760" height="1651" loading="lazy">
+        <img class="vi" src="img/2-uebersicht-aufgeklappt.jpg" alt="Übersicht mit aufgeklappten Kategorien Wohnen und Mobilität" width="760" height="1651" loading="lazy">
+        <img class="vi" src="img/3-fixkosten.jpg" alt="Liste der Fixkosten nach Kategorien" width="760" height="1651" loading="lazy">
+        <img class="vi" src="img/4-faellig.jpg" alt="Der Reiter Fällig zeigt, was du monatlich für Jahreszahlungen zurücklegen solltest" width="760" height="1651" loading="lazy">
+        <img class="vi" src="img/5-uebersicht-dunkel.jpg" alt="Die Übersicht im Dunkelmodus" width="760" height="1651" loading="lazy">
+      </div>
+      <div class="vor-text" aria-live="polite">
+        <h3 id="vt-titel">Eine Zahl statt Tabellen</h3>
+        <p id="vt-text">Nach Miete, Versicherungen, Auto und allen anderen festen Kosten: so viel bleibt dir im Monat.</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -95,17 +129,17 @@
     <h2>Deine Daten bleiben bei dir</h2>
     <p class="unter">Kein Konto, keine Bankverbindung, keine Werbung. Alles liegt nur auf deinem iPhone.</p>
     <div class="raster">
-      <div class="merk">
+      <div class="merk ein">
         <div class="sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
         <h3>Alles lokal</h3>
         <p>Dein Lohnzettel wird nirgendwo hochgeladen. Die Erkennung passiert auf dem Gerät.</p>
       </div>
-      <div class="merk">
+      <div class="merk ein">
         <div class="sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6-.4.8-1.1 1.8-2 2.8M6.5 6.6C4.3 8 2.9 10 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></div>
         <h3>Kein Tracking</h3>
         <p>Keine Analyse, keine Werbenetzwerke, keine versteckten Abrufe.</p>
       </div>
-      <div class="merk">
+      <div class="merk ein">
         <div class="sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></div>
         <h3>Export und Löschen</h3>
         <p>Du kannst deine Daten jederzeit sichern oder komplett löschen.</p>
@@ -125,5 +159,6 @@
   <a href="support.html">Support</a><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a>
   <p>Rechenhilfe, keine Finanzberatung.</p>
 </footer>
+<script src="seite.js" defer></script>
 </body>
 </html>
