@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<!-- Erlaubt nur eigene Dateien: keine fremden Skripte, keine Verbindungen nach außen. Prüfung: tools/pruefe_csp.py -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-khJ/ChxZBi0aKx4XoNKEvwrlKePXThImDt+CgpnYKwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Was bleibt – Web-App</title>
 <meta name="description" content="Was bleibt im Browser: Auszahlung und Fixkosten eintragen und sofort sehen, was im Monat frei verfügbar ist. Alle Daten bleiben in deinem Browser.">
@@ -25,7 +27,7 @@
 <div class="hintergrund" aria-hidden="true"><i class="fleck a"></i><i class="fleck b"></i><i class="fleck c"></i></div>
 
 <div class="huelle">
-  <main id="inhalt" tabindex="-1" aria-live="polite"></main>
+  <main id="inhalt" tabindex="-1"></main>
   <nav id="leiste" aria-label="Bereiche"></nav>
 </div>
 

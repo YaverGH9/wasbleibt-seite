@@ -19,8 +19,15 @@
   }
   let H = lade();
   function sichern() {
-    try { localStorage.setItem(KEY, JSON.stringify(H)); speicherOk = true; }
+    try { localStorage.setItem(KEY, JSON.stringify(H)); speicherOk = true; dauerhaft(); }
     catch (e) { speicherOk = false; toast("Speichern im Browser ist nicht möglich. Exportiere deine Daten über „Mehr“."); }
+  }
+  /** Bittet den Browser, die Daten nicht von selbst zu löschen (z. B. bei wenig Speicherplatz oder langer Pause). */
+  let dauerhaftGefragt = false;
+  function dauerhaft() {
+    if (dauerhaftGefragt) return;
+    dauerhaftGefragt = true;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   }
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => ((Math.random() * 16) | 0).toString(16)));
 
@@ -87,7 +94,7 @@
     const seiten = { uebersicht: seiteUebersicht, einkommen: seiteEinkommen, fixkosten: seiteFixkosten, faellig: seiteFaellig, mehr: seiteMehr };
     const el = $("#inhalt");
     el.innerHTML = `<div class="seite" ${neueSeite ? "" : 'style="animation:none"'}>${seiten[tab](m)}</div>`;
-    if (tab === "uebersicht") zaehle();
+    if (tab === "uebersicht" && neueSeite) zaehle();
     document.title = (tab === "uebersicht" ? WB.monatUndJahr(m) : REITER.find((r) => r[0] === tab)[1]) + " – Was bleibt";
   }
 
@@ -277,6 +284,7 @@
         <button class="zeile zeile-knopf plus" data-act="import">Daten importieren</button>
         <button class="zeile zeile-knopf rot" data-act="loeschen">Alle Daten löschen</button></div>
       <p class="fuss">Alles liegt nur in diesem Browser auf diesem Gerät. Die Exportdatei passt auch zur iPhone-App „Was bleibt“. Der Import ersetzt die aktuellen Daten. Beim Löschen ist alles endgültig weg.
+        <br>Die Daten liegen unverschlüsselt in diesem Browser. Nutze die Web-App nicht an fremden oder geteilten Rechnern, oder lösche dort am Ende alle Daten. Exportiere ab und zu eine Sicherung: Browser können gespeicherte Daten selten besuchter Seiten löschen.
         ${speicherOk ? "" : '<br><b class="warnung">Dieser Browser erlaubt kein Speichern. Die Daten gehen beim Schließen verloren. Exportiere sie vorher.</b>'}</p>
       <h2>Info</h2><div class="karte">
         <button class="zeile zeile-knopf" data-act="datenschutz"><span class="text">Datenschutz</span></button>
@@ -399,15 +407,21 @@
     los.onclick = () => oeffnePruefung(WB.entwurfAlsAbrechnung(WB.leseLohnzettel(ta.value), WB.heute()), true);
     $("#lzdatei", dlg).onchange = async (ev) => {
       const datei = ev.target.files[0]; if (!datei) return;
+      const istPdf = /\.pdf$/i.test(datei.name) || datei.type === "application/pdf";
+      if (datei.size > (istPdf ? MAX_PDF : MAX_TEXT)) {
+        st.textContent = `Die Datei ist zu groß (höchstens ${istPdf ? "20 MB für ein PDF" : "2 MB für eine Textdatei"}). Kopiere den Text aus dem Lohnzettel und füge ihn unten ein.`;
+        ev.target.value = ""; return;
+      }
       st.textContent = "Wird gelesen …";
       try {
-        const text = /\.pdf$/i.test(datei.name) || datei.type === "application/pdf" ? await pdfText(datei) : await datei.text();
+        const text = istPdf ? await pdfText(datei) : await datei.text();
         if (!text.trim()) { st.textContent = "In dieser Datei wurde kein Text gefunden (vielleicht ein Scan). Tippe die Auszahlung ein oder nutze die iPhone-App."; return; }
         ta.value = text; los.disabled = false; st.textContent = "Text gelesen. Bitte „Werte erkennen“ tippen.";
       } catch (e) { st.textContent = e.message || "Die Datei konnte nicht gelesen werden."; }
     };
   }
 
+  const MAX_PDF = 20 * 1024 * 1024, MAX_TEXT = 2 * 1024 * 1024;
   /** PDF-Text mit pdf.js, falls im Ordner pdfjs/ vorhanden (läuft komplett im Browser). */
   let pdfjsLib;
   async function pdfText(datei) {
@@ -549,7 +563,8 @@
     const b = t.closest("[data-tab]"); if (b) return gehe(b.dataset.tab);
     const k = t.closest("[data-kat]");
     if (k) { const id = k.dataset.kat; offen.has(id) ? offen.delete(id) : offen.add(id); const y = scrollY; zeichne(false); scrollTo(0, y); return; }
-    const th = t.closest("[data-theme]");
+    // Nur die Schalter, nicht <html data-theme>: Sonst schluckt eine fest gewählte Darstellung jeden weiteren Klick.
+    const th = t.closest("button[data-theme]");
     if (th) {
       const w = th.dataset.theme;
       try { w === "system" ? localStorage.removeItem(KEY_THEME) : localStorage.setItem(KEY_THEME, w); } catch (e) {}
@@ -557,7 +572,7 @@
       return zeichne(false);
     }
     const so = t.closest("[data-sort]");
-    if (so) { const sp = so.dataset.sort; fixSort = { sp, r: fixSort.sp === sp ? -fixSort.r : 1 }; return zeichne(false); }
+    if (so) { const sp = so.dataset.sort; fixSort = { sp, r: fixSort.sp === sp ? -fixSort.r : 1 }; zeichne(false); const neu = $(`[data-sort="${sp}"]`); if (neu) neu.focus(); return; }
     const fx = t.closest("[data-fix]"); if (fx) return dialogFixkost(fx.dataset.fix === "neu" ? null : fx.dataset.fix);
     const vs = t.closest("[data-vorschlag]"); if (vs) return dialogFixkost(null, vs.dataset.vorschlag);
     const en = t.closest("[data-einnahme]"); if (en) return dialogEinnahme(en.dataset.einnahme === "neu" ? null : en.dataset.einnahme);
