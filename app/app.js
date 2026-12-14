@@ -66,8 +66,13 @@
   const offen = new Set();   // aufgeklappte Kategorien
 
   function zeichneLeiste() {
-    $("#leiste").innerHTML = REITER.map(([id, name]) =>
-      `<button type="button" data-tab="${id}" ${id === tab ? 'aria-current="page"' : ""}>${svg(id)}<span>${name}</span></button>`).join("");
+    const th = (() => { try { return localStorage.getItem(KEY_THEME) || "system"; } catch (e) { return "system"; } })();
+    $("#leiste").innerHTML = `<div class="marke"><img src="../img/favicon.png" alt="" width="32" height="32"><b>Was bleibt</b></div>
+      <div class="navliste">${REITER.map(([id, name], i) =>
+        `<button type="button" data-tab="${id}" ${id === tab ? 'aria-current="page"' : ""}>${svg(id)}<span>${name}</span><kbd>${i + 1}</kbd></button>`).join("")}</div>
+      <div class="navfuss"><div class="segment" role="group" aria-label="Darstellung">${[["system", "Auto"], ["hell", "Hell"], ["dunkel", "Dunkel"]].map(([id, n]) => `<button type="button" data-theme="${id}" aria-pressed="${th === id}">${n}</button>`).join("")}</div>
+        <p class="klein mute">Deine Daten bleiben in diesem Browser. Kein Konto, kein Tracking.</p>
+        <p class="klein mute">Tasten: <kbd>1</kbd>–<kbd>5</kbd> Bereiche, <kbd>N</kbd> neue Fixkost, <kbd>L</kbd> Lohnzettel, <kbd>/</kbd> Suche</p></div>`;
   }
   function gehe(id) {
     tab = id;
@@ -86,10 +91,40 @@
     document.title = (tab === "uebersicht" ? WB.monatUndJahr(m) : REITER.find((r) => r[0] === tab)[1]) + " – Was bleibt";
   }
 
+  const kopf = (titel, aktionen = "") => `<div class="seitenkopf"><h1>${esc(titel)}</h1><div class="aktionen">${aktionen}</div></div>`;
+  const AKT_NEUFIX = `<button class="knopf" data-fix="neu" aria-label="Fixkosten hinzufügen">${svg("plus")}Neu</button>`;
+
+  /** Ringdiagramm der Fixkosten nach Kategorie (reines SVG, keine Bibliothek). */
+  function donut(e) {
+    const gesamt = e.kategorien.reduce((s, k) => s + k.cents, 0) || 1;
+    let lauf = 0;
+    const seg = e.kategorien.map((k) => {
+      const p = (k.cents / gesamt) * 100, luecke = e.kategorien.length > 1 ? Math.min(.8, p / 3) : 0;
+      const el = `<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${KFARBE[k.kategorie]}" stroke-width="5.2" stroke-dasharray="${(p - luecke).toFixed(3)} ${(100 - p + luecke).toFixed(3)}" stroke-dashoffset="${(25 - lauf).toFixed(3)}"><title>${WB.KATEGORIE_NAME[k.kategorie]}: ${eur(k.cents)}</title></circle>`;
+      lauf += p; return el;
+    }).join("");
+    return `<div class="d-donut" aria-hidden="true"><svg viewBox="0 0 42 42"><circle r="15.9155" cx="21" cy="21" fill="none" stroke="var(--line)" stroke-width="5.2"/>${seg}</svg>
+      <div class="mitte"><span class="klein mute">Fixkosten</span><b>${eurGanz(e.fixkostenCents)}</b><span class="klein mute">pro Monat</span></div></div>`;
+  }
+
+  /** Säulen: Summe der Zahlungen, die in den nächsten 12 Monaten fällig werden. */
+  function faelligSaeulen(m) {
+    const werte = [];
+    for (let o = 0; o < 12; o++) {
+      const mo = WB.ymPlus(m, o);
+      werte.push({ mo, cents: WB.faelligkeiten(H, mo).reduce((s, f) => s + f.betragCents, 0) });
+    }
+    const max = Math.max(...werte.map((w) => w.cents));
+    if (!max) return "";
+    return `<div class="karte d-faellig"><div class="kartenkopf"><b>Große Zahlungen, nächste 12 Monate</b><span class="klein mute">Jahres- und Quartalskosten</span></div>
+      <div class="saeulen" role="img" aria-label="Fällige Zahlungen pro Monat">${werte.map((w) =>
+        `<div class="saeule" title="${WB.monatUndJahr(w.mo)}: ${eur(w.cents)}"><div class="sb"><span class="wert">${w.cents ? eurGanz(w.cents) : ""}</span><i style="height:calc(${Math.max(w.cents / max * 100, w.cents ? 3 : 0)}% * .86)"></i></div><span class="klein mute">${WB.MONATE[w.mo.month - 1].slice(0, 3)}</span></div>`).join("")}</div></div>`;
+  }
+
   // ---------------------------------------------------------------- Übersicht
   function seiteUebersicht(m) {
     const e = WB.berechne(H, m);
-    const titel = `<h1>${WB.monatUndJahr(m)}</h1>`;
+    const titel = kopf(WB.monatUndJahr(m), `<button class="knopf zweit nurbreit" data-act="lohnzettel">Lohnzettel einlesen</button><button class="knopf nurbreit" data-fix="neu">${svg("plus")}Fixkosten</button>`);
     if (e.einkommenCents === 0 && H.fixkosten.length === 0) {
       return titel + `<div class="karte leer">${svg("euro", "grosssymbol")}
         <h1>Was bleibt am Monatsende?</h1>
@@ -109,7 +144,7 @@
         <span class="klein">Frei im Monat</span>
         <div class="gross" id="zahl" data-ziel="${Math.abs(e.freiCents)}" data-neg="${neg ? 1 : 0}">${neg ? "−" : ""}${eurGanz(Math.abs(e.freiCents))}</div>
         <span class="klein">${neg ? "Die Fixkosten übersteigen dein Einkommen." : `von ${eurGanz(e.einkommenCents)} Einkommen`}</span>${balken}</button>`;
-    const kat = e.kategorien.length ? `<div class="karte" style="margin-top:14px">${e.kategorien.map((k, i) => {
+    const kat = e.kategorien.length ? `<div class="karte d-kat">${donut(e)}${e.kategorien.map((k, i) => {
       const auf = offen.has(k.kategorie);
       const posten = H.fixkosten.filter((f) => f.kategorie === k.kategorie && WB.istAktiv(f, m, H.einstellungen))
         .sort((a, b) => b.betragCents * WB.proJahr(b.rhythmus) - a.betragCents * WB.proJahr(a.rhythmus));
@@ -119,8 +154,16 @@
         ${auf ? `<div class="posten">${posten.map((f) => `<div><span>${esc(f.name)}</span><span class="zahl">${eur(f.betragCents)}${f.rhythmus !== 1 ? ` · ${WB.RHYTHMUS_NAME[f.rhythmus]}` : ""}</span></div>`).join("")}</div>` : ""}`;
     }).join("")}</div>` : "";
     const sonder = e.sonderzahlungenJahrCents > 0
-      ? `<div class="karte" style="margin-top:12px;padding:12px 14px"><span class="mute klein">Dazu im Jahr: Sonderzahlungen ${eurGanz(e.sonderzahlungenJahrCents)} (≈ ${eurGanz(e.sonderzahlungenProMonatCents)} pro Monat). Nicht in der Zahl enthalten.</span></div>` : "";
-    return titel + hero + kat + e.hinweise.map(hinweisHtml).join("") + sonder + `<p class="fuss" style="text-align:center;margin-top:18px">${HAFTUNG}</p>`;
+      ? `<div class="karte" style="padding:12px 14px"><span class="mute klein">Dazu im Jahr: Sonderzahlungen ${eurGanz(e.sonderzahlungenJahrCents)} (≈ ${eurGanz(e.sonderzahlungenProMonatCents)} pro Monat). Nicht in der Zahl enthalten.</span></div>` : "";
+    const quote = e.einkommenCents > 0 ? WB.prozent(Math.round(e.fixkostenCents * 10000 / e.einkommenCents)) : "–";
+    const kacheln = `<div class="d-kacheln">
+      <div class="kachel"><span class="klein mute">Einkommen</span><b>${eurGanz(e.einkommenCents)}</b><span class="klein mute">pro Monat</span></div>
+      <div class="kachel"><span class="klein mute">Fixkosten</span><b>${eurGanz(e.fixkostenCents)}</b><span class="klein mute">pro Monat</span></div>
+      <div class="kachel"><span class="klein mute">Anteil Fixkosten</span><b>${quote}</b><span class="klein mute">vom Einkommen</span></div>
+      <div class="kachel"><span class="klein mute">Frei, auf 12 Monate</span><b>${neg ? "−" : ""}${eurGanz(Math.abs(e.freiCents) * 12)}</b><span class="klein mute">hochgerechnet</span></div></div>`;
+    const rechts = faelligSaeulen(m) + e.hinweise.map(hinweisHtml).join("") + sonder;
+    return titel + `<div class="dash"><div class="d-hero">${hero}</div>${kacheln}${kat}${rechts ? `<div class="d-rechts">${rechts}</div>` : ""}</div>
+      <p class="fuss" style="text-align:center;margin-top:18px">${HAFTUNG}</p>`;
   }
 
   /** Hochzählen der großen Zahl (nicht bei „Bewegung reduzieren“). */
@@ -160,14 +203,30 @@
       : `<button class="zeile zeile-knopf plus" data-act="lohnzettel">Lohnzettel einlesen</button>
          <button class="zeile zeile-knopf plus" data-act="auszahlung">Auszahlung eintippen</button>`;
     const einn = H.einnahmen.map((e) => `<button class="zeile zeile-knopf" data-einnahme="${e.id}"><span class="text">${esc(e.name)}${e.rhythmus !== 1 ? `<span class="nebenher">${WB.RHYTHMUS_NAME[e.rhythmus]}</span>` : ""}${e.aktiv ? "" : '<span class="nebenher">pausiert</span>'}</span><span class="betrag">${eur(e.betragCents)}</span></button>`).join("");
-    return `<h1>Einkommen</h1><h2>Lohnabrechnung</h2><div class="karte">${lohn}</div>
-      <h2>Weitere Einnahmen</h2><div class="karte">${einn}<button class="zeile zeile-knopf plus" data-einnahme="neu">${svg("plus")}<span class="text">Einnahme hinzufügen</span></button></div>
-      <p class="fuss">Zum Beispiel Kindergeld, Nebenverdienst oder Mieteinnahmen.</p>`;
+    return kopf("Einkommen") + `<div class="spalten"><div><h2>Lohnabrechnung</h2><div class="karte">${lohn}</div></div>
+      <div><h2>Weitere Einnahmen</h2><div class="karte">${einn}<button class="zeile zeile-knopf plus" data-einnahme="neu">${svg("plus")}<span class="text">Einnahme hinzufügen</span></button></div>
+      <p class="fuss">Zum Beispiel Kindergeld, Nebenverdienst oder Mieteinnahmen.</p></div></div>`;
   }
 
   // ---------------------------------------------------------------- Fixkosten
   const VORSCHLAEGE = [["Miete", "wohnen", 1], ["Strom", "wohnen", 1], ["Kfz-Versicherung", "mobilitaet", 12], ["Kfz-Steuer", "mobilitaet", 12],
     ["Leasingrate", "mobilitaet", 1], ["Privathaftpflicht", "versicherung", 12], ["Handy", "kommunikation", 1], ["Streaming", "abos", 1], ["Sparrate", "sparen", 1]];
+  let fixSuche = "", fixSort = { sp: "name", r: 1 };
+  const proMonat = (f) => WB.gerundetGeteilt(f.betragCents * WB.proJahr(f.rhythmus), 12);
+  function fixZeilen() {
+    const q = fixSuche.trim().toLowerCase();
+    const wert = { name: (f) => f.name.toLowerCase(), kategorie: (f) => WB.KATEGORIE_NAME[f.kategorie], rhythmus: (f) => f.rhythmus, betrag: (f) => f.betragCents, monat: proMonat }[fixSort.sp];
+    const li = H.fixkosten.filter((f) => !q || f.name.toLowerCase().includes(q) || WB.KATEGORIE_NAME[f.kategorie].toLowerCase().includes(q))
+      .sort((a, b) => { const x = wert(a), y = wert(b); return (x < y ? -1 : x > y ? 1 : a.name.localeCompare(b.name, "de")) * fixSort.r; });
+    if (!li.length) return `<tr><td colspan="5" class="mute" style="padding:18px">Keine Treffer.</td></tr>`;
+    return li.map((f) => {
+      const nicht = f.aktiv && f.kategorie === "sparen" && !H.einstellungen.sparenZaehltAlsAusgegeben;
+      const grau = !f.aktiv || nicht ? ' class="grau"' : "";
+      return `<tr data-fix="${f.id}" tabindex="0"${grau}><td>${esc(f.name)}${!f.aktiv ? ' <span class="marke-klein">pausiert</span>' : nicht ? ' <span class="marke-klein">nicht gezählt</span>' : ""}</td>
+        <td><span class="kdot" style="background:${KFARBE[f.kategorie]}"></span>${WB.KATEGORIE_NAME[f.kategorie]}</td><td>${WB.RHYTHMUS_NAME[f.rhythmus]}</td>
+        <td class="r zahl">${eur(f.betragCents)}</td><td class="r zahl">${f.rhythmus === 1 ? "" : eur(proMonat(f))}</td></tr>`;
+    }).join("");
+  }
   function seiteFixkosten() {
     const gruppen = WB.KATEGORIEN.map((k) => [k, H.fixkosten.filter((f) => f.kategorie === k)]).filter((g) => g[1].length);
     const liste = gruppen.map(([k, li]) => `<h2>${WB.KATEGORIE_NAME[k]}</h2><div class="karte">${li.map((f) => {
@@ -179,9 +238,12 @@
         <span class="betrag"${grau}>${eur(f.betragCents)}</span></button>`;
     }).join("")}</div>`).join("");
     const vor = VORSCHLAEGE.filter((v) => !H.fixkosten.some((f) => f.name === v[0]));
-    return `<div style="display:flex;justify-content:space-between;align-items:center"><h1>Fixkosten</h1>
-        <button class="knopf" data-fix="neu" aria-label="Fixkosten hinzufügen">${svg("plus")}Neu</button></div>${liste}
-      ${vor.length ? `<h2>Vorschläge</h2><div class="karte">${vor.map((v) => `<button class="zeile zeile-knopf plus" data-vorschlag="${esc(v[0])}">${svg("plus")}<span class="text">${esc(v[0])}</span></button>`).join("")}</div>
+    const tabelle = H.fixkosten.length ? `<div class="karte tabelle"><table><thead><tr>${[["name", "Name"], ["kategorie", "Kategorie"], ["rhythmus", "Rhythmus"], ["betrag", "Betrag", "r"], ["monat", "Pro Monat", "r"]].map(([sp, n, r]) =>
+        `<th class="${r || ""}" aria-sort="${fixSort.sp === sp ? (fixSort.r > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${sp}">${n}${fixSort.sp === sp ? (fixSort.r > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead>
+        <tbody id="fixbody">${fixZeilen()}</tbody></table></div>` : "";
+    const suche = H.fixkosten.length ? `<input type="search" id="suche" class="suchfeld" placeholder="Suchen  ( / )" value="${esc(fixSuche)}" aria-label="Fixkosten durchsuchen" autocomplete="off">` : "";
+    return kopf("Fixkosten", suche + AKT_NEUFIX) + tabelle + `<div class="fixliste">${liste}</div>
+      ${vor.length ? `<h2>Vorschläge</h2><div class="karte vorschlaege">${vor.map((v) => `<button class="zeile zeile-knopf plus" data-vorschlag="${esc(v[0])}">${svg("plus")}<span class="text">${esc(v[0])}</span></button>`).join("")}</div>
       <p class="fuss">Tippe auf einen Vorschlag und trage den Betrag ein. Jahreskosten werden automatisch auf den Monat umgerechnet.</p>` : ""}`;
   }
 
@@ -189,12 +251,11 @@
   function seiteFaellig(m) {
     const naechste = WB.naechsteFaelligkeiten(H, m), diesen = WB.faelligkeiten(H, m), spaeter = WB.naechsteFaelligkeiten(H, WB.ymPlus(m, 1));
     if (!naechste.length) {
-      return `<h1>Fällig</h1><div class="karte leer">${svg("faellig", "grosssymbol")}<h1>Keine Jahres- oder Quartalszahlungen</h1>
+      return kopf("Fällig") + `<div class="karte leer">${svg("faellig", "grosssymbol")}<h1>Keine Jahres- oder Quartalszahlungen</h1>
         <p class="mute">Trage bei Fixkosten, die nicht monatlich anfallen, den Fälligkeitsmonat ein. Dann siehst du hier, wann Geld gebraucht wird.</p></div>`;
     }
     const rueck = naechste.reduce((s, f) => s + f.rueckstellungProMonatCents, 0);
-    return `<h1>Fällig</h1>
-      <div class="karte"><div class="zeile"><span class="text">Monatlich zurücklegen</span><b class="betrag">${eur(rueck)}</b></div></div>
+    return kopf("Fällig") + faelligSaeulen(m) + `<div class="karte" style="margin-top:12px"><div class="zeile"><span class="text">Monatlich zurücklegen</span><b class="betrag">${eur(rueck)}</b></div></div>
       <p class="fuss">So viel solltest du jeden Monat beiseitelegen, damit die Jahres- und Quartalszahlungen gedeckt sind. Es ist schon in „Frei verfügbar“ eingerechnet.</p>
       ${diesen.length ? `<h2>Im ${WB.monatsname(m)} fällig</h2><div class="karte">${diesen.map((f) => `<div class="zeile"><span class="text">${esc(f.name)}</span><b class="betrag">${eur(f.betragCents)}</b></div>`).join("")}</div>` : ""}
       ${spaeter.length ? `<h2>Als Nächstes</h2><div class="karte">${spaeter.map((f) => `<div class="zeile"><span class="text">${esc(f.name)}<span class="nebenher">${WB.monatUndJahr(f.monat)} · ${eur(f.rueckstellungProMonatCents)} pro Monat zurücklegen</span></span><span class="betrag">${eur(f.betragCents)}</span></div>`).join("")}</div>` : ""}`;
@@ -205,12 +266,12 @@
   function seiteMehr() {
     const th = (() => { try { return localStorage.getItem(KEY_THEME) || "system"; } catch (e) { return "system"; } })();
     const seg = [["system", "System"], ["hell", "Hell"], ["dunkel", "Dunkel"]];
-    return `<h1>Mehr</h1>
+    return kopf("Mehr") + `<div class="spalten"><div>
       <h2>Darstellung</h2><div class="karte"><div class="segment" role="group" aria-label="Darstellung">${seg.map(([id, n]) => `<button type="button" data-theme="${id}" aria-pressed="${th === id}">${n}</button>`).join("")}</div></div>
       <p class="fuss">System folgt der Einstellung deines Geräts.</p>
       <div class="karte" style="margin-top:14px"><div class="feldzeile"><label for="spar" class="text">Sparraten zählen als ausgegeben</label>
         <span class="schalter"><input type="checkbox" id="spar" ${H.einstellungen.sparenZaehltAlsAusgegeben ? "checked" : ""}><span></span></span></div></div>
-      <p class="fuss">An: „Frei verfügbar“ ist das, was nach dem Sparen übrig bleibt. Aus: Sparraten bleiben in der Zahl enthalten.</p>
+      <p class="fuss">An: „Frei verfügbar“ ist das, was nach dem Sparen übrig bleibt. Aus: Sparraten bleiben in der Zahl enthalten.</p></div><div>
       <h2>Deine Daten</h2><div class="karte">
         <button class="zeile zeile-knopf plus" data-act="export">Daten exportieren</button>
         <button class="zeile zeile-knopf plus" data-act="import">Daten importieren</button>
@@ -222,7 +283,7 @@
         <button class="zeile zeile-knopf" data-act="hinweis"><span class="text">Hinweis zur Rechenhilfe</span></button>
         <a class="zeile" href="../support.html" style="text-decoration:none;color:inherit"><span class="text">Support</span></a>
         <a class="zeile" href="../impressum.html" style="text-decoration:none;color:inherit"><span class="text">Impressum</span></a>
-        <div class="zeile"><span class="text">Version</span><span class="betrag mute">${VERSION}</span></div></div>
+        <div class="zeile"><span class="text">Version</span><span class="betrag mute">${VERSION}</span></div></div></div></div>
       <input type="file" id="importDatei" accept=".json,application/json" hidden>`;
   }
 
@@ -495,6 +556,8 @@
       if (w === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = w;
       return zeichne(false);
     }
+    const so = t.closest("[data-sort]");
+    if (so) { const sp = so.dataset.sort; fixSort = { sp, r: fixSort.sp === sp ? -fixSort.r : 1 }; return zeichne(false); }
     const fx = t.closest("[data-fix]"); if (fx) return dialogFixkost(fx.dataset.fix === "neu" ? null : fx.dataset.fix);
     const vs = t.closest("[data-vorschlag]"); if (vs) return dialogFixkost(null, vs.dataset.vorschlag);
     const en = t.closest("[data-einnahme]"); if (en) return dialogEinnahme(en.dataset.einnahme === "neu" ? null : en.dataset.einnahme);
@@ -511,6 +574,19 @@
         () => { H = WB.neuerHaushalt(); try { localStorage.removeItem(KEY); } catch (e) {} zeichne(); toast("Alle Daten gelöscht."); });
       case "datenschutz": case "hinweis": return zeigeBlatt(TEXTE[a.dataset.act][0], TEXTE[a.dataset.act][1], { fertig: true, abbrechen: false });
     }
+  });
+  document.addEventListener("input", (ev) => {
+    if (ev.target.id === "suche") { fixSuche = ev.target.value; const tb = $("#fixbody"); if (tb) tb.innerHTML = fixZeilen(); }
+  });
+  document.addEventListener("keydown", (ev) => {
+    const el = ev.target;
+    if (ev.key === "Enter" && el.matches && el.matches("tr[data-fix]")) return dialogFixkost(el.dataset.fix);
+    if (dlg.open || ev.metaKey || ev.ctrlKey || ev.altKey || (el.matches && el.matches("input,textarea,select,[contenteditable]"))) return;
+    const k = ev.key.toLowerCase();
+    if (k >= "1" && k <= "5") gehe(REITER[Number(k) - 1][0]);
+    else if (k === "n") { ev.preventDefault(); dialogFixkost(null); }
+    else if (k === "l") { ev.preventDefault(); dialogLohnzettel(); }
+    else if (k === "/") { if (tab !== "fixkosten") gehe("fixkosten"); const s = $("#suche"); if (s) { ev.preventDefault(); s.focus(); } }
   });
   document.addEventListener("change", (ev) => {
     if (ev.target.id === "spar") { H.einstellungen.sparenZaehltAlsAusgegeben = ev.target.checked; sichern(); }
