@@ -4,6 +4,11 @@
   "use strict";
   const KEY = "wasbleibt.haushalt", KEY_THEME = "wasbleibt.darstellung";
   const { ym, eur, eurGanz } = WB;
+  /** Die Web-App ist die kostenlose Grundversion. Lohnzettel einlesen, „Fällig“ und Import gehören zu „Was bleibt Plus“
+      und gibt es nur in der iPhone-App. Export bleibt frei, damit jeder an seine Daten kommt.
+      Die Sperre läuft nur im Browser und ist kein Kopierschutz. */
+  const GRUNDVERSION = true;
+  const NUR_APP = "Das gehört zu „Was bleibt Plus“ in der iPhone-App.";
 
   // ---------------------------------------------------------------- Zustand und Speicher
   let speicherOk = true;
@@ -79,7 +84,7 @@
         `<button type="button" data-tab="${id}" ${id === tab ? 'aria-current="page"' : ""}>${svg(id)}<span>${name}</span><kbd>${i + 1}</kbd></button>`).join("")}</div>
       <div class="navfuss"><div class="segment" role="group" aria-label="Darstellung">${[["system", "Auto"], ["hell", "Hell"], ["dunkel", "Dunkel"]].map(([id, n]) => `<button type="button" data-theme="${id}" aria-pressed="${th === id}">${n}</button>`).join("")}</div>
         <p class="klein mute">Deine Daten bleiben in diesem Browser. Kein Konto, kein Tracking.</p>
-        <p class="klein mute">Tasten: <kbd>1</kbd>–<kbd>5</kbd> Bereiche, <kbd>N</kbd> neue Fixkost, <kbd>L</kbd> Lohnzettel, <kbd>/</kbd> Suche</p></div>`;
+        <p class="klein mute">Tasten: <kbd>1</kbd>–<kbd>5</kbd> Bereiche, <kbd>N</kbd> neue Fixkost, ${GRUNDVERSION ? "" : "<kbd>L</kbd> Lohnzettel, "}<kbd>/</kbd> Suche</p></div>`;
   }
   function gehe(id) {
     tab = id;
@@ -116,6 +121,7 @@
 
   /** Säulen: Summe der Zahlungen, die in den nächsten 12 Monaten fällig werden. */
   function faelligSaeulen(m) {
+    if (GRUNDVERSION) return "";
     const werte = [];
     for (let o = 0; o < 12; o++) {
       const mo = WB.ymPlus(m, o);
@@ -131,16 +137,18 @@
   // ---------------------------------------------------------------- Übersicht
   function seiteUebersicht(m) {
     const e = WB.berechne(H, m);
-    const titel = kopf(WB.monatUndJahr(m), `<button class="knopf zweit nurbreit" data-act="lohnzettel">Lohnzettel einlesen</button><button class="knopf nurbreit" data-fix="neu">${svg("plus")}Fixkosten</button>`);
+    const titel = kopf(WB.monatUndJahr(m), `<button class="knopf zweit nurbreit" data-act="${GRUNDVERSION ? "auszahlung" : "lohnzettel"}">${GRUNDVERSION ? "Auszahlung eintippen" : "Lohnzettel einlesen"}</button><button class="knopf nurbreit" data-fix="neu">${svg("plus")}Fixkosten</button>`);
     if (e.einkommenCents === 0 && H.fixkosten.length === 0) {
       return titel + `<div class="karte leer">${svg("euro", "grosssymbol")}
         <h1>Was bleibt am Monatsende?</h1>
-        <p class="mute">Lies deine Lohnabrechnung ein oder tippe die Auszahlung ein. Danach trägst du deine festen Kosten ein. Du siehst eine Zahl: was wirklich übrig bleibt.</p>
+        <p class="mute">${GRUNDVERSION ? "Tippe die Auszahlung von deinem Lohnzettel ein." : "Lies deine Lohnabrechnung ein oder tippe die Auszahlung ein."} Danach trägst du deine festen Kosten ein. Du siehst eine Zahl: was wirklich übrig bleibt.</p>
         <div class="reihe" style="justify-content:center;flex-direction:column">
-          <button class="knopf" data-act="lohnzettel">Lohnzettel einlesen</button>
-          <button class="knopf zweit" data-act="auszahlung">Auszahlung eintippen</button>
+          ${GRUNDVERSION ? `<button class="knopf" data-act="auszahlung">Auszahlung eintippen</button>
+          <button class="knopf zweit" data-act="lohnzettel">Lohnzettel einlesen</button>`
+          : `<button class="knopf" data-act="lohnzettel">Lohnzettel einlesen</button>
+          <button class="knopf zweit" data-act="auszahlung">Auszahlung eintippen</button>`}
         </div>
-        <p class="mute klein">Dein Lohnzettel wird nur in diesem Browser gelesen. Nichts wird hochgeladen.</p></div>
+        <p class="mute klein">${GRUNDVERSION ? "Deine Eingaben bleiben in diesem Browser. Den Lohnzettel automatisch einlesen kann die iPhone-App." : "Dein Lohnzettel wird nur in diesem Browser gelesen. Nichts wird hochgeladen."}</p></div>
         <p class="fuss" style="text-align:center">${HAFTUNG}</p>`;
     }
     const neg = e.freiCents < 0;
@@ -259,6 +267,12 @@
 
   // ---------------------------------------------------------------- Fällig
   function seiteFaellig(m) {
+    if (GRUNDVERSION) {
+      return kopf("Fällig") + `<div class="karte leer">${svg("faellig", "grosssymbol")}<h1>Wann wird Geld gebraucht?</h1>
+        <p class="mute">Der Bereich „Fällig“ zeigt, in welchen Monaten Jahres- und Quartalskosten anstehen und wie viel du dafür monatlich zurücklegen solltest.</p>
+        <p class="mute">${NUR_APP}</p>
+        <p class="mute klein">In der Zahl „Frei verfügbar“ sind diese Kosten auch hier schon als Monatsdurchschnitt enthalten.</p></div>`;
+    }
     const naechste = WB.naechsteFaelligkeiten(H, m), diesen = WB.faelligkeiten(H, m), spaeter = WB.naechsteFaelligkeiten(H, WB.ymPlus(m, 1));
     if (!naechste.length) {
       return kopf("Fällig") + `<div class="karte leer">${svg("faellig", "grosssymbol")}<h1>Keine Jahres- oder Quartalszahlungen</h1>
@@ -396,7 +410,11 @@
   }
 
   // --- Lohnzettel einlesen (Text einfügen oder Datei) und prüfen
+  function nurApp(anlass, text) {
+    zeigeBlatt(anlass, `<div class="text-lang"><p>${text}</p><p>${NUR_APP}</p></div>`, { fertig: true, abbrechen: false });
+  }
   function dialogLohnzettel() {
+    if (GRUNDVERSION) return nurApp("Lohnzettel einlesen", "Die iPhone-App liest deinen Lohnzettel als Foto oder PDF und erkennt die Werte automatisch. Hier im Browser kannst du die Auszahlung von Hand eintippen.");
     zeigeBlatt("Lohnzettel einlesen", `
       <p class="mute klein">Das Lesen passiert nur in deinem Browser. Der Lohnzettel wird nicht hochgeladen und nicht gespeichert. Gespeichert werden nur die Zahlen, die du danach bestätigst.</p>
       <div class="karte"><div style="padding:14px"><label for="lzdatei"><b>PDF oder Textdatei</b></label>
@@ -551,12 +569,12 @@
   const TEXTE = {
     datenschutz: ["Datenschutz", `<div class="text-lang"><p><b>Deine Daten gehören dir.</b></p>
       <p>Die Web-App speichert alles ausschließlich in deinem Browser auf diesem Gerät (lokaler Speicher). Es gibt kein Konto, keine Anmeldung, keine Werbung, kein Tracking und keine Analyse. Die Seite lädt keine Skripte oder Schriften von Dritten.</p>
-      <p>Lohnzettel: Die Datei wird nur im Arbeitsspeicher deines Browsers gelesen und nicht hochgeladen oder gespeichert. Gespeichert werden nur die Zahlen, die du bestätigst.</p>
+      ${GRUNDVERSION ? "" : "<p>Lohnzettel: Die Datei wird nur im Arbeitsspeicher deines Browsers gelesen und nicht hochgeladen oder gespeichert. Gespeichert werden nur die Zahlen, die du bestätigst.</p>"}
       <p>Export und Löschen: In „Mehr“ kannst du alle Daten als Datei exportieren oder endgültig löschen. Wenn du die Browserdaten der Seite löschst, sind auch die Daten der Web-App weg.</p>
       <p>Beim Aufruf der Seite verarbeitet der Hosting-Dienst technisch notwendige Verbindungsdaten (zum Beispiel die IP-Adresse), wie bei jeder Webseite. Mehr dazu in der <a href="../datenschutz.html">Datenschutzerklärung</a>.</p></div>`],
     hinweis: ["Rechenhilfe", `<div class="text-lang"><p>„Was bleibt“ ist eine Rechenhilfe. Sie ersetzt keine Finanz-, Steuer- oder Rechtsberatung.</p>
-      <p>Die Zahl „Frei verfügbar“ ist nur so genau wie deine Eingaben. Lohnzettel werden automatisch gelesen, das kann Fehler machen. Prüfe deshalb jeden Wert. Kosten, die du nicht einträgst, fehlen in der Rechnung.</p>
-      <p>Jahres- und Quartalskosten werden auf den Monat umgerechnet (Durchschnitt). In dem Monat, in dem sie fällig sind, wird trotzdem mehr Geld gebraucht. Der Reiter „Fällig“ zeigt dir das.</p></div>`],
+      <p>Die Zahl „Frei verfügbar“ ist nur so genau wie deine Eingaben.${GRUNDVERSION ? "" : " Lohnzettel werden automatisch gelesen, das kann Fehler machen. Prüfe deshalb jeden Wert."} Kosten, die du nicht einträgst, fehlen in der Rechnung.</p>
+      <p>Jahres- und Quartalskosten werden auf den Monat umgerechnet (Durchschnitt). In dem Monat, in dem sie fällig sind, wird trotzdem mehr Geld gebraucht. ${GRUNDVERSION ? "Der Bereich „Fällig“ in der iPhone-App" : "Der Reiter „Fällig“"} zeigt dir das.</p></div>`],
   };
 
   // ---------------------------------------------------------------- Ereignisse
@@ -587,7 +605,7 @@
       case "auszahlung": return dialogAuszahlung();
       case "pruefen": return oeffnePruefung(H.abrechnung, false);
       case "export": return exportiere();
-      case "import": return $("#importDatei").click();
+      case "import": return GRUNDVERSION ? nurApp("Daten importieren", "Eine Exportdatei wieder einlesen kann die iPhone-App. Exportieren kannst du deine Daten hier jederzeit.") : $("#importDatei").click();
       case "loeschen": return bestaetige("Wirklich alle Daten löschen?", "Lohnabrechnung, Einnahmen und Fixkosten werden unwiderruflich gelöscht.", "Alles löschen",
         () => { H = WB.neuerHaushalt(); try { localStorage.removeItem(KEY); } catch (e) {} zeichne(); toast("Alle Daten gelöscht."); });
       case "datenschutz": case "hinweis": return zeigeBlatt(TEXTE[a.dataset.act][0], TEXTE[a.dataset.act][1], { fertig: true, abbrechen: false });
@@ -603,7 +621,7 @@
     const k = ev.key.toLowerCase();
     if (k >= "1" && k <= "5") gehe(REITER[Number(k) - 1][0]);
     else if (k === "n") { ev.preventDefault(); dialogFixkost(null); }
-    else if (k === "l") { ev.preventDefault(); dialogLohnzettel(); }
+    else if (k === "l" && !GRUNDVERSION) { ev.preventDefault(); dialogLohnzettel(); }
     else if (k === "/") { if (tab !== "fixkosten") gehe("fixkosten"); const s = $("#suche"); if (s) { ev.preventDefault(); s.focus(); } }
   });
   document.addEventListener("change", (ev) => {
