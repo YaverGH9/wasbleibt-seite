@@ -234,9 +234,12 @@
         <td class="r zahl">${eur(f.betragCents)}</td><td class="r zahl">${f.rhythmus === 1 ? "" : eur(proMonat(f))}</td></tr>`;
     }).join("");
   }
+  /** Ab dieser Breite zeigt die Seite „Fixkosten“ die Tabelle, darunter die Liste (gleiche Grenze wie in app.css). Gebaut wird nur eine von beiden. */
+  const BREIT = matchMedia("(min-width:1100px)");
   function seiteFixkosten() {
+    const breit = BREIT.matches;
     const gruppen = WB.KATEGORIEN.map((k) => [k, H.fixkosten.filter((f) => f.kategorie === k)]).filter((g) => g[1].length);
-    const liste = gruppen.map(([k, li]) => `<h2>${WB.KATEGORIE_NAME[k]}</h2><div class="karte">${li.map((f) => {
+    const liste = breit ? "" : gruppen.map(([k, li]) => `<h2>${WB.KATEGORIE_NAME[k]}</h2><div class="karte">${li.map((f) => {
       const nicht = f.aktiv && f.kategorie === "sparen" && !H.einstellungen.sparenZaehltAlsAusgegeben;
       const grau = !f.aktiv || nicht ? ' style="color:var(--mute)"' : "";
       return `<button class="zeile zeile-knopf" data-fix="${f.id}"><span class="text"${grau}>${esc(f.name)}
@@ -245,11 +248,11 @@
         <span class="betrag"${grau}>${eur(f.betragCents)}</span></button>`;
     }).join("")}</div>`).join("");
     const vor = VORSCHLAEGE.filter((v) => !H.fixkosten.some((f) => f.name === v[0]));
-    const tabelle = H.fixkosten.length ? `<div class="karte tabelle"><table><thead><tr>${[["name", "Name"], ["kategorie", "Kategorie"], ["rhythmus", "Rhythmus"], ["betrag", "Betrag", "r"], ["monat", "Pro Monat", "r"]].map(([sp, n, r]) =>
+    const tabelle = breit && H.fixkosten.length ? `<div class="karte tabelle"><table><thead><tr>${[["name", "Name"], ["kategorie", "Kategorie"], ["rhythmus", "Rhythmus"], ["betrag", "Betrag", "r"], ["monat", "Pro Monat", "r"]].map(([sp, n, r]) =>
         `<th class="${r || ""}" aria-sort="${fixSort.sp === sp ? (fixSort.r > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${sp}">${n}${fixSort.sp === sp ? (fixSort.r > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead>
         <tbody id="fixbody">${fixZeilen()}</tbody></table></div>` : "";
-    const suche = H.fixkosten.length ? `<input type="search" id="suche" class="suchfeld" placeholder="Suchen  ( / )" value="${esc(fixSuche)}" aria-label="Fixkosten durchsuchen" autocomplete="off">` : "";
-    return kopf("Fixkosten", suche + AKT_NEUFIX) + tabelle + `<div class="fixliste">${liste}</div>
+    const suche = breit && H.fixkosten.length ? `<input type="search" id="suche" class="suchfeld" placeholder="Suchen  ( / )" value="${esc(fixSuche)}" aria-label="Fixkosten durchsuchen" autocomplete="off">` : "";
+    return kopf("Fixkosten", suche + AKT_NEUFIX) + tabelle + `${breit ? "" : `<div class="fixliste">${liste}</div>`}
       ${vor.length ? `<h2>Vorschläge</h2><div class="karte vorschlaege">${vor.map((v) => `<button class="zeile zeile-knopf plus" data-vorschlag="${esc(v[0])}">${svg("plus")}<span class="text">${esc(v[0])}</span></button>`).join("")}</div>
       <p class="fuss">Tippe auf einen Vorschlag und trage den Betrag ein. Jahreskosten werden automatisch auf den Monat umgerechnet.</p>` : ""}`;
   }
@@ -612,5 +615,12 @@
   addEventListener("storage", (e) => { if (e.key === KEY) { H = lade(); zeichne(false); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !dlg.open) zeichne(false); });
 
+  BREIT.addEventListener("change", () => { if (tab === "fixkosten" && !dlg.open) zeichne(false); });
+
   zeichne(true);
+
+  // Offline-Fähigkeit: sw.js hält die Dateien der App im Browser vor. Es werden keine Daten gesendet.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  }
 })();
