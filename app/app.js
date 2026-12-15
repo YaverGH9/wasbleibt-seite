@@ -67,7 +67,8 @@
     euro: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.2 6.3c-.6-.8-1.6-1.3-3-1.3-1.7 0-3 1-3 2.4 0 2.9 6 1.6 6 4.4 0 1.5-1.5 2.4-3.1 2.4-1.5 0-2.7-.5-3.4-1.5M8 11h5m-5 2h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   };
   const svg = (n, k = "") => `<svg viewBox="0 0 24 24" aria-hidden="true" class="${k}">${IC[n]}</svg>`;
-  const KFARBE = { wohnen: "#0a84ff", mobilitaet: "#af52de", versicherung: "#8e8e93", kommunikation: "#30b0c7", abos: "#ff2d55", sparen: "#ff9500", sonstiges: "#a2845e" };
+  /** Kategoriefarben stehen in app.css (--k-…), damit alle Farben an einer Stelle liegen. */
+  const KFARBE = Object.fromEntries(WB.KATEGORIEN.map((k) => [k, `var(--k-${k})`]));
   const chip = (k) => `<span class="chip" style="background:${KFARBE[k]}">${svg(k)}</span>`;
   const hinweisHtml = (h) => `<div class="hinweis ${h.schwere === "warnung" ? "warnung" : "mute"}">${svg(h.schwere === "warnung" ? "warn" : "info")}<span>${esc(h.text)}</span></div>`;
   const HAFTUNG = "Rechenhilfe, keine Finanzberatung. Alle Daten bleiben in deinem Browser.";
@@ -110,9 +111,15 @@
   function donut(e) {
     const gesamt = e.kategorien.reduce((s, k) => s + k.cents, 0) || 1;
     let lauf = 0;
-    const seg = e.kategorien.map((k) => {
-      const p = (k.cents / gesamt) * 100, luecke = e.kategorien.length > 1 ? Math.min(.8, p / 3) : 0;
-      const el = `<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${KFARBE[k.kategorie]}" stroke-width="5.2" stroke-dasharray="${(p - luecke).toFixed(3)} ${(100 - p + luecke).toFixed(3)}" stroke-dashoffset="${(25 - lauf).toFixed(3)}"><title>${WB.KATEGORIE_NAME[k.kategorie]}: ${eur(k.cents)}</title></circle>`;
+    // Anteile unter 4 % sind im Ring nicht erkennbar: ab zwei davon zu einem Stück „Übrige“ bündeln. Die Liste darunter zeigt weiter alle.
+    const klein = e.kategorien.filter((k) => k.cents / gesamt < .04);
+    const teile = klein.length > 1
+      ? e.kategorien.filter((k) => !klein.includes(k)).map((k) => ({ name: WB.KATEGORIE_NAME[k.kategorie], farbe: KFARBE[k.kategorie], cents: k.cents }))
+          .concat({ name: "Übrige", farbe: "var(--k-uebrige)", cents: klein.reduce((s, k) => s + k.cents, 0) })
+      : e.kategorien.map((k) => ({ name: WB.KATEGORIE_NAME[k.kategorie], farbe: KFARBE[k.kategorie], cents: k.cents }));
+    const seg = teile.map((k) => {
+      const p = (k.cents / gesamt) * 100, luecke = teile.length > 1 ? Math.min(.8, p / 3) : 0;
+      const el = `<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${k.farbe}" stroke-width="5.2" stroke-dasharray="${(p - luecke).toFixed(3)} ${(100 - p + luecke).toFixed(3)}" stroke-dashoffset="${(25 - lauf).toFixed(3)}"><title>${k.name}: ${eur(k.cents)}</title></circle>`;
       lauf += p; return el;
     }).join("");
     return `<div class="d-donut" aria-hidden="true"><svg viewBox="0 0 42 42"><circle r="15.9155" cx="21" cy="21" fill="none" stroke="var(--line)" stroke-width="5.2"/>${seg}</svg>
@@ -291,8 +298,8 @@
     const th = (() => { try { return localStorage.getItem(KEY_THEME) || "system"; } catch (e) { return "system"; } })();
     const seg = [["system", "System"], ["hell", "Hell"], ["dunkel", "Dunkel"]];
     return kopf("Mehr") + `<div class="spalten"><div>
-      <h2>Darstellung</h2><div class="karte"><div class="segment" role="group" aria-label="Darstellung">${seg.map(([id, n]) => `<button type="button" data-theme="${id}" aria-pressed="${th === id}">${n}</button>`).join("")}</div></div>
-      <p class="fuss">System folgt der Einstellung deines Geräts.</p>
+      <div class="nurschmal"><h2>Darstellung</h2><div class="karte"><div class="segment" role="group" aria-label="Darstellung">${seg.map(([id, n]) => `<button type="button" data-theme="${id}" aria-pressed="${th === id}">${n}</button>`).join("")}</div></div>
+      <p class="fuss">System folgt der Einstellung deines Geräts.</p></div>
       <div class="karte" style="margin-top:14px"><div class="feldzeile"><label for="spar" class="text">Sparraten zählen als ausgegeben</label>
         <span class="schalter"><input type="checkbox" id="spar" ${H.einstellungen.sparenZaehltAlsAusgegeben ? "checked" : ""}><span></span></span></div></div>
       <p class="fuss">An: „Frei verfügbar“ ist das, was nach dem Sparen übrig bleibt. Aus: Sparraten bleiben in der Zahl enthalten.</p></div><div>
@@ -300,7 +307,7 @@
         <button class="zeile zeile-knopf plus" data-act="export">Daten exportieren</button>
         <button class="zeile zeile-knopf plus" data-act="import">Daten importieren</button>
         <button class="zeile zeile-knopf rot" data-act="loeschen">Alle Daten löschen</button></div>
-      <p class="fuss">Alles liegt nur in diesem Browser auf diesem Gerät. Die Exportdatei passt auch zur iPhone-App „Was bleibt“. Der Import ersetzt die aktuellen Daten. Beim Löschen ist alles endgültig weg.
+      <p class="fuss">Alles liegt nur in diesem Browser auf diesem Gerät. Die Exportdatei passt auch zur iPhone-App „Was bleibt“.${GRUNDVERSION ? " Einlesen kannst du sie dort." : " Der Import ersetzt die aktuellen Daten."} Beim Löschen ist alles endgültig weg.
         <br>Die Daten liegen unverschlüsselt in diesem Browser. Nutze die Web-App nicht an fremden oder geteilten Rechnern, oder lösche dort am Ende alle Daten. Exportiere ab und zu eine Sicherung: Browser können gespeicherte Daten selten besuchter Seiten löschen.
         ${speicherOk ? "" : '<br><b class="warnung">Dieser Browser erlaubt kein Speichern. Die Daten gehen beim Schließen verloren. Exportiere sie vorher.</b>'}</p>
       <h2>Info</h2><div class="karte">

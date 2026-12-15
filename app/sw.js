@@ -3,7 +3,7 @@
    Es werden keine Daten gesendet und keine fremden Adressen abgerufen.
    STAND wird aus dem Inhalt der Dateien berechnet: python3 tools/pruefe_sw.py --schreibe */
 "use strict";
-const STAND = "575e0a73a568";
+const STAND = "022316567426";
 const PDFJS = "6.5.438";
 const KERN = "wasbleibt-app-" + STAND;
 const PDF = "wasbleibt-pdfjs-" + PDFJS;
