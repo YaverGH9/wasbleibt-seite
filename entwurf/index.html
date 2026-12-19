@@ -208,7 +208,7 @@ function frame(nowMs){
   const ready=mode=='pegel'?drawPegel(t):drawPunkte(t,now);
   if(fixedT==null){
     const want=t>ready&&t<ready+7;
-    if(want!=hintOn){hintOn=want;$('hint').textContent=mode=='pegel'?(window.self!==window.top?'Mit dem Finger seitlich übers Wasser ziehen':'Handy neigen oder mit dem Finger ziehen'):'Auf einen Posten tippen';$('hint').style.opacity=want?1:0;}
+    if(want!=hintOn){hintOn=want;$('hint').textContent=mode=='pegel'?(window.self!==window.top?'Mit dem Finger seitlich übers Wasser ziehen':'Handy neigen oder ziehen'):'Auf einen Posten tippen';$('hint').style.opacity=want?1:0;}
     requestAnimationFrame(frame);
   }
 }
