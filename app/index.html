@@ -2,40 +2,51 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<!-- Erlaubt nur eigene Dateien: keine fremden Skripte, keine Verbindungen nach außen. Prüfung: tools/pruefe_csp.py -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-khJ/ChxZBi0aKx4XoNKEvwrlKePXThImDt+CgpnYKwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Was bleibt – Web-App</title>
-<meta name="description" content="Was bleibt im Browser: Auszahlung und Fixkosten eintragen und sofort sehen, was im Monat frei verfügbar ist. Alle Daten bleiben in deinem Browser.">
-<meta name="theme-color" content="#0b6b4d">
+<!-- Diese Seite steht online unter /app/ und ersetzt dort die frühere kostenlose Web-App (tools/baue_seite.py).
+     Erlaubt nur eigene Dateien: keine fremden Skripte, keine Verbindungen nach außen. Prüfung: tools/pruefe_csp.py -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Web-App kommt neu – Was bleibt</title>
+<meta name="description" content="Die Web-App von Was bleibt wird neu gebaut. Daten aus der bisherigen Web-App kannst du hier sichern oder löschen.">
+<meta name="theme-color" content="#f5f7f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b100d" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Was bleibt">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="../img/favicon.png">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
-<link rel="stylesheet" href="app.css">
-<script>
-  // Dunkel/Hell vor dem ersten Zeichnen setzen, damit nichts aufblitzt
-  try { var t = localStorage.getItem("wasbleibt.darstellung"); if (t === "hell" || t === "dunkel") document.documentElement.dataset.theme = t; } catch (e) {}
-</script>
+<link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<div class="hintergrund" aria-hidden="true"><i class="fleck a"></i><i class="fleck b"></i><i class="fleck c"></i></div>
+<header>
+  <a class="logo" href="../index.html">Was bleibt</a>
+  <nav><a href="../support.html">Support</a><a href="../datenschutz.html">Datenschutz</a><a href="../impressum.html">Impressum</a></nav>
+</header>
+<main>
+<h1>Die Web-App kommt neu</h1>
+<p>„Was bleibt“ erscheint als App für iPhone und iPad. Die Fassung für den Browser bauen wir neu. Die bisherige Web-App ist deshalb geschlossen.</p>
 
-<div class="huelle">
-  <main id="inhalt" tabindex="-1"></main>
-  <nav id="leiste" aria-label="Bereiche"></nav>
+<div class="card" id="daten">
+  <h2 class="kartentitel">Deine Daten aus der bisherigen Web-App</h2>
+  <p id="lage" tabindex="-1">Die Web-App hat deine Eingaben nur in dem Browser gespeichert, in dem du sie benutzt hast. Ob in diesem Browser noch welche liegen, zeigt diese Seite mit JavaScript.</p>
+  <div id="knoepfe" hidden>
+    <p id="sichern">Du kannst sie als Datei sichern. Sobald die App im App Store ist, lässt sich die Datei dort unter „Mehr“ mit „Daten importieren“ einlesen. Für die App brauchst du ein Abo.</p>
+    <p id="aelter" hidden>Hier liegt außerdem eine ältere Fassung deiner Eingaben, die die Web-App nicht mehr lesen konnte. Die App kann sie vielleicht nicht einlesen. <button type="button" class="knopf zweit" id="export-aelter">Ältere Fassung exportieren</button></p>
+    <p><button type="button" class="knopf" id="export">Daten exportieren</button> <button type="button" class="knopf zweit" id="loeschen">Alle Daten löschen</button></p>
+    <div id="frage" role="group" aria-labelledby="frage-text" hidden>
+      <p><strong id="frage-text">Wirklich alle Daten in diesem Browser löschen?</strong> Das lässt sich nicht rückgängig machen.</p>
+      <p><button type="button" class="knopf warn" id="ja">Ja, endgültig löschen</button> <button type="button" class="knopf zweit" id="nein">Abbrechen</button></p>
+    </div>
+  </div>
+  <p id="meldung" role="status" aria-live="polite"></p>
 </div>
 
-<dialog id="dlg"></dialog>
-<div id="toast" role="status" aria-live="polite"></div>
-
-<noscript><p style="padding:24px">Die Web-App braucht JavaScript. Es wird nichts an einen Server gesendet.</p></noscript>
-<script src="kern.js"></script>
-<script src="app.js"></script>
+<p class="mute">Hattest du die Web-App auf dem Home-Bildschirm? Dann öffne sie über das Symbol dort, bevor du es löschst. Auf iPhone und iPad hat sie dort einen eigenen Speicher.</p>
+<p class="mute">Deine Eingaben werden dabei nicht an einen Server gesendet. Fragen? Auf der <a href="../support.html">Support-Seite</a> steht, wie du uns erreichst.</p>
+</main>
+<footer>
+  <a href="../support.html">Support</a><a href="../datenschutz.html">Datenschutz</a><a href="../impressum.html">Impressum</a>
+  <p>Rechenhilfe, keine Finanzberatung.</p>
+</footer>
+<script src="daten.js"></script>
 </body>
 </html>

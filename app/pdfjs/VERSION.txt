@@ -1,3 +1,0 @@
-pdf.js 6.5.438 (Mozilla, Apache-2.0), unverändert aus dem npm-Paket pdfjs-dist.
-Prüfsummen der zwei Dateien stehen in SHA256SUMS; tools/pruefe_alles.sh vergleicht sie.
-Beim Aktualisieren: Dateien ersetzen, Version hier ändern, SHA256SUMS neu erzeugen (shasum -a 256 *.mjs > SHA256SUMS).
